@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>계산기</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      background: #1a1a2e;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    .calculator {
+      background: #16213e;
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+      width: 320px;
+    }
+
+    .display {
+      background: #0f3460;
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      text-align: right;
+    }
+
+    .display .expression {
+      color: #a8b2d8;
+      font-size: 14px;
+      min-height: 20px;
+      margin-bottom: 6px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .display .result {
+      color: #e2e8f0;
+      font-size: 36px;
+      font-weight: 300;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 500;
+      padding: 18px;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.1s;
+      color: #e2e8f0;
+    }
+
+    button:active { transform: scale(0.94); opacity: 0.8; }
+
+    .btn-num    { background: #1a2a4a; }
+    .btn-op     { background: #e94560; }
+    .btn-func   { background: #0f3460; }
+    .btn-eq     { background: #e94560; grid-column: span 2; }
+    .btn-zero   { grid-column: span 2; }
+
+    button:hover { filter: brightness(1.15); }
+  </style>
+</head>
+<body>
+<div class="calculator">
+  <div class="display">
+    <div class="expression" id="expression"></div>
+    <div class="result" id="result">0</div>
+  </div>
+  <div class="buttons">
+    <button class="btn-func" onclick="clearAll()">AC</button>
+    <button class="btn-func" onclick="toggleSign()">+/-</button>
+    <button class="btn-func" onclick="percent()">%</button>
+    <button class="btn-op"   onclick="setOp('/')">÷</button>
+
+    <button class="btn-num"  onclick="input('7')">7</button>
+    <button class="btn-num"  onclick="input('8')">8</button>
+    <button class="btn-num"  onclick="input('9')">9</button>
+    <button class="btn-op"   onclick="setOp('*')">×</button>
+
+    <button class="btn-num"  onclick="input('4')">4</button>
+    <button class="btn-num"  onclick="input('5')">5</button>
+    <button class="btn-num"  onclick="input('6')">6</button>
+    <button class="btn-op"   onclick="setOp('-')">−</button>
+
+    <button class="btn-num"  onclick="input('1')">1</button>
+    <button class="btn-num"  onclick="input('2')">2</button>
+    <button class="btn-num"  onclick="input('3')">3</button>
+    <button class="btn-op"   onclick="setOp('+')">+</button>
+
+    <button class="btn-num btn-zero" onclick="input('0')">0</button>
+    <button class="btn-num"  onclick="inputDot()">.</button>
+    <button class="btn-eq"   onclick="calculate()">=</button>
+  </div>
+</div>
+
+<script>
+  let current = '0', prev = '', op = '', justCalc = false;
+
+  const display = (val) => document.getElementById('result').textContent = val;
+  const expr    = (val) => document.getElementById('expression').textContent = val;
+
+  function input(digit) {
+    if (justCalc) { current = digit; justCalc = false; }
+    else current = current === '0' ? digit : current + digit;
+    display(current);
+  }
+
+  function inputDot() {
+    if (justCalc) { current = '0.'; justCalc = false; }
+    else if (!current.includes('.')) current += '.';
+    display(current);
+  }
+
+  function setOp(o) {
+    if (op && !justCalc) calculate(true);
+    prev = current; op = o; justCalc = true;
+    const sym = { '+':'+', '-':'−', '*':'×', '/':'÷' }[o];
+    expr(`${prev} ${sym}`);
+  }
+
+  function calculate(chain = false) {
+    if (!op || !prev) return;
+    const a = parseFloat(prev), b = parseFloat(current);
+    const sym = { '+':'+', '-':'−', '*':'×', '/':'÷' }[op];
+    let res;
+    if (op === '+') res = a + b;
+    else if (op === '-') res = a - b;
+    else if (op === '*') res = a * b;
+    else if (op === '/') res = b === 0 ? '오류' : a / b;
+
+    if (!chain) expr(`${prev} ${sym} ${current} =`);
+    current = res === '오류' ? '오류' : String(parseFloat(res.toFixed(10)));
+    display(current);
+    if (!chain) { op = ''; prev = ''; }
+    justCalc = true;
+  }
+
+  function clearAll() {
+    current = '0'; prev = ''; op = ''; justCalc = false;
+    display('0'); expr('');
+  }
+
+  function toggleSign() {
+    current = String(parseFloat(current) * -1);
+    display(current);
+  }
+
+  function percent() {
+    current = String(parseFloat(current) / 100);
+    display(current);
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key >= '0' && e.key <= '9') input(e.key);
+    else if (e.key === '.') inputDot();
+    else if (e.key === '+') setOp('+');
+    else if (e.key === '-') setOp('-');
+    else if (e.key === '*') setOp('*');
+    else if (e.key === '/') { e.preventDefault(); setOp('/'); }
+    else if (e.key === 'Enter' || e.key === '=') calculate();
+    else if (e.key === 'Escape') clearAll();
+    else if (e.key === 'Backspace') {
+      current = current.length > 1 ? current.slice(0, -1) : '0';
+      display(current);
+    }
+  });
+</script>
+</body>
+</html>
